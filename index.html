@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎲 班级随机抽奖</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fff;
+        }
+
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            background: linear-gradient(90deg, #ff00cc, #3333ff, #00ffcc);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 3s ease infinite;
+            text-shadow: 0 0 40px rgba(255, 0, 204, 0.5);
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(255, 0, 204, 0.5);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(255, 0, 204, 0.05);
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #ff00cc;
+            background: rgba(255, 0, 204, 0.15);
+            box-shadow: 0 0 30px rgba(255, 0, 204, 0.3);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            color: #aaa;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff00cc, #3333ff);
+            color: white;
+            box-shadow: 0 4px 20px rgba(255, 0, 204, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(255, 0, 204, 0.6);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #00ffcc, #00ccff);
+            color: #0a0a0f;
+            box-shadow: 0 4px 20px rgba(0, 255, 204, 0.4);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 255, 204, 0.6);
+        }
+
+        .name-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .name-tag {
+            background: linear-gradient(135deg, rgba(51, 51, 255, 0.3), rgba(255, 0, 204, 0.3));
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .name-tag.drawn {
+            background: rgba(100, 100, 100, 0.3);
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        .settings {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .input-group label {
+            font-size: 1.1rem;
+        }
+
+        .input-group input {
+            padding: 10px 15px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 1.1rem;
+            width: 80px;
+            text-align: center;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #ff00cc;
+            box-shadow: 0 0 15px rgba(255, 0, 204, 0.5);
+        }
+
+        .lottery-area {
+            text-align: center;
+            padding: 40px;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .rolling-name {
+            font-size: 4rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #ff00cc, #3333ff, #00ffcc);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradientShift 1s ease infinite, pulse 0.3s ease infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .winner-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .winner-card {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(255, 165, 0, 0.3));
+            border: 3px solid #ffd700;
+            border-radius: 15px;
+            padding: 25px 40px;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #ffd700;
+            animation: winnerPop 0.5s ease, winnerGlow 2s ease infinite;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+
+        @keyframes winnerPop {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes winnerGlow {
+            0%, 100% { box-shadow: 0 0 30px rgba(255, 215, 0, 0.5); }
+            50% { box-shadow: 0 0 50px rgba(255, 215, 0, 0.8); }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00ffcc, #3333ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .rolling-name {
+                font-size: 2.5rem;
+            }
+
+            .winner-card {
+                font-size: 1.3rem;
+                padding: 20px 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles-canvas"></canvas>
+    
+    <div class="container">
+        <div class="header">
+            <h1>🎲 班级随机抽奖</h1>
+        </div>
+
+        <div class="card">
+            <div id="upload-section">
+                <div class="upload-area" id="upload-area">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">拖拽或点击上传 Excel 文件</div>
+                    <div style="margin-top: 10px; color: #666; font-size: 0.9rem;">支持 .xlsx, .xls 格式</div>
+                </div>
+                <input type="file" id="file-input" accept=".xlsx,.xls" style="display: none;">
+            </div>
+
+            <div id="name-section" class="hidden">
+                <h3 style="margin-bottom: 15px;">📋 导入的名单 (<span id="total-count">0</span> 人)</h3>
+                <div class="name-list" id="name-list"></div>
+            </div>
+        </div>
+
+        <div class="card" id="settings-section">
+            <div class="settings">
+                <div class="input-group">
+                    <label>🎯 每次抽取人数：</label>
+                    <input type="number" id="winner-count" value="1" min="1">
+                </div>
+                <button class="btn btn-primary" id="start-btn" disabled>🚀 开始抽奖</button>
+                <button class="btn btn-secondary" id="reset-btn" disabled>🔄 重新开始</button>
+            </div>
+            <div class="stats" id="stats-section">
+                <div class="stat-item">
+                    <div class="stat-number" id="remaining-count">0</div>
+                    <div class="stat-label">剩余人数</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="lottery-area">
+                <div id="rolling-section" class="hidden">
+                    <div class="rolling-name" id="rolling-name">准备中...</div>
+                </div>
+                <div id="winner-section" class="hidden">
+                    <h2 style="font-size: 2rem; margin-bottom: 20px; color: #ffd700;">🎉 恭喜中奖！</h2>
+                    <div class="winner-container" id="winner-container"></div>
+                </div>
+                <div id="placeholder-section">
+                    <div style="color: #666; font-size: 1.2rem;">请先导入名单，然后开始抽奖</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script>
+        class LotteryApp {
+            constructor() {
+                this.allNames = [];
+                this.remainingNames = [];
+                this.isRolling = false;
+                
+                this.initElements();
+                this.initParticles();
+                this.initEventListeners();
+            }
+
+            initElements() {
+                this.uploadArea = document.getElementById('upload-area');
+                this.fileInput = document.getElementById('file-input');
+                this.nameSection = document.getElementById('name-section');
+                this.nameList = document.getElementById('name-list');
+                this.totalCount = document.getElementById('total-count');
+                this.remainingCount = document.getElementById('remaining-count');
+                this.winnerCountInput = document.getElementById('winner-count');
+                this.startBtn = document.getElementById('start-btn');
+                this.resetBtn = document.getElementById('reset-btn');
+                this.rollingSection = document.getElementById('rolling-section');
+                this.rollingName = document.getElementById('rolling-name');
+                this.winnerSection = document.getElementById('winner-section');
+                this.winnerContainer = document.getElementById('winner-container');
+                this.placeholderSection = document.getElementById('placeholder-section');
+            }
+
+            initParticles() {
+                const canvas = document.getElementById('particles-canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const resizeCanvas = () => {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                };
+                resizeCanvas();
+                window.addEventListener('resize', resizeCanvas);
+
+                const particles = [];
+                const colors = ['#ff00cc', '#3333ff', '#00ffcc', '#ffd700'];
+                
+                for (let i = 0; i < 100; i++) {
+                    particles.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        vx: (Math.random() - 0.5) * 0.5,
+                        vy: (Math.random() - 0.5) * 0.5,
+                        radius: Math.random() * 2 + 1,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        alpha: Math.random() * 0.5 + 0.2
+                    });
+                }
+
+                const animate = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    particles.forEach((p, i) => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        
+                        if (p.x < 0) p.x = canvas.width;
+                        if (p.x > canvas.width) p.x = 0;
+                        if (p.y < 0) p.y = canvas.height;
+                        if (p.y > canvas.height) p.y = 0;
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                        ctx.fillStyle = p.color;
+                        ctx.globalAlpha = p.alpha;
+                        ctx.fill();
+
+                        particles.slice(i + 1).forEach(p2 => {
+                            const dx = p.x - p2.x;
+                            const dy = p.y - p2.y;
+                            const dist = Math.sqrt(dx * dx + dy * dy);
+                            if (dist < 100) {
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(p2.x, p2.y);
+                                ctx.strokeStyle = p.color;
+                                ctx.globalAlpha = (100 - dist) / 100 * 0.2;
+                                ctx.stroke();
+                            }
+                        });
+                    });
+
+                    ctx.globalAlpha = 1;
+                    requestAnimationFrame(animate);
+                };
+                animate();
+            }
+
+            initEventListeners() {
+                this.uploadArea.addEventListener('click', () => this.fileInput.click());
+                
+                this.uploadArea.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    this.uploadArea.classList.add('dragover');
+                });
+
+                this.uploadArea.addEventListener('dragleave', () => {
+                    this.uploadArea.classList.remove('dragover');
+                });
+
+                this.uploadArea.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    this.uploadArea.classList.remove('dragover');
+                    if (e.dataTransfer.files.length) {
+                        this.handleFile(e.dataTransfer.files[0]);
+                    }
+                });
+
+                this.fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length) {
+                        this.handleFile(e.target.files[0]);
+                    }
+                });
+
+                this.startBtn.addEventListener('click', () => this.startLottery());
+                this.resetBtn.addEventListener('click', () => this.reset());
+            }
+
+            handleFile(file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                        
+                        const names = this.extractNames(jsonData);
+                        
+                        if (names.length === 0) {
+                            alert('未找到姓名列，请确保 Excel 文件包含"姓名"列');
+                            return;
+                        }
+                        
+                        this.allNames = names;
+                        this.remainingNames = [...this.allNames];
+                        
+                        this.displayNames();
+                        this.nameSection.classList.remove('hidden');
+                        this.startBtn.disabled = false;
+                        this.resetBtn.disabled = false;
+                        this.placeholderSection.classList.remove('hidden');
+                        this.rollingSection.classList.add('hidden');
+                        this.winnerSection.classList.add('hidden');
+                        
+                        this.updateStats();
+                    } catch (error) {
+                        alert('文件解析失败，请检查文件格式');
+                        console.error(error);
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            }
+            
+            extractNames(data) {
+                if (data.length === 0) return [];
+                
+                const firstRow = data[0];
+                let nameColumnIndex = -1;
+                let headerRowIndex = 0;
+                
+                const findHeaderRow = (row, rowIndex) => {
+                    for (let i = 0; i < row.length; i++) {
+                        const cellValue = String(row[i] || '').toLowerCase();
+                        if (cellValue.includes('姓名') || cellValue.includes('名字') || cellValue === 'name') {
+                            return i;
+                        }
+                    }
+                    return -1;
+                };
+                
+                nameColumnIndex = findHeaderRow(firstRow, 0);
+                headerRowIndex = 0;
+                
+                if (nameColumnIndex === -1 && data.length > 1) {
+                    const secondRow = data[1];
+                    nameColumnIndex = findHeaderRow(secondRow, 1);
+                    headerRowIndex = 1;
+                }
+                
+                if (nameColumnIndex === -1) {
+                    const flatData = data.flat().filter(name => name && String(name).trim());
+                    return this.cleanNames(flatData);
+                }
+                
+                const names = [];
+                for (let i = headerRowIndex + 1; i < data.length; i++) {
+                    const row = data[i];
+                    if (row && row[nameColumnIndex]) {
+                        const name = String(row[nameColumnIndex]).trim();
+                        if (name) {
+                            names.push(name);
+                        }
+                    }
+                }
+                
+                return this.cleanNames(names);
+            }
+            
+            cleanNames(names) {
+                const chineseRegex = /[\u4e00-\u9fa5]|[a-zA-Z]/;
+                const numberRegex = /\d{3,}/;
+                
+                return names.filter(name => {
+                    if (!name || name.length === 0) return false;
+                    
+                    const hasExcludedWords = ['学号', '编号', '班级', '座号', 'id', 'ID', '序号', '性别', '年龄'].some(word => 
+                        name.toLowerCase().includes(word.toLowerCase())
+                    );
+                    
+                    if (hasExcludedWords) return false;
+                    
+                    if (numberRegex.test(name)) return false;
+                    
+                    const hasReadableChar = [...name].some(char => chineseRegex.test(char));
+                    if (!hasReadableChar && name.length < 2) return false;
+                    
+                    return true;
+                });
+            }
+
+            displayNames() {
+                this.nameList.innerHTML = '';
+                this.allNames.forEach(name => {
+                    const tag = document.createElement('div');
+                    tag.className = 'name-tag';
+                    if (!this.remainingNames.includes(name)) {
+                        tag.classList.add('drawn');
+                    }
+                    tag.textContent = name;
+                    this.nameList.appendChild(tag);
+                });
+            }
+
+            updateStats() {
+                this.totalCount.textContent = this.allNames.length;
+                this.remainingCount.textContent = this.remainingNames.length;
+                
+                const maxCount = Math.min(this.remainingNames.length, 10);
+                this.winnerCountInput.max = maxCount;
+                if (parseInt(this.winnerCountInput.value) > maxCount) {
+                    this.winnerCountInput.value = maxCount || 1;
+                }
+            }
+
+            startLottery() {
+                if (this.isRolling || this.remainingNames.length === 0) return;
+
+                const count = Math.min(parseInt(this.winnerCountInput.value) || 1, this.remainingNames.length);
+                
+                this.isRolling = true;
+                this.startBtn.disabled = true;
+                this.placeholderSection.classList.add('hidden');
+                this.winnerSection.classList.add('hidden');
+                this.rollingSection.classList.remove('hidden');
+
+                let rollCount = 0;
+                const maxRolls = 30;
+                const rollInterval = setInterval(() => {
+                    const randomIndex = Math.floor(Math.random() * this.remainingNames.length);
+                    this.rollingName.textContent = this.remainingNames[randomIndex];
+                    rollCount++;
+                    
+                    if (rollCount >= maxRolls) {
+                        clearInterval(rollInterval);
+                        this.showWinners(count);
+                    }
+                }, 80);
+            }
+
+            showWinners(count) {
+                const winners = [];
+                for (let i = 0; i < count && this.remainingNames.length > 0; i++) {
+                    const randomIndex = Math.floor(Math.random() * this.remainingNames.length);
+                    winners.push(this.remainingNames.splice(randomIndex, 1)[0]);
+                }
+
+                this.rollingSection.classList.add('hidden');
+                this.winnerContainer.innerHTML = '';
+                this.winnerSection.classList.remove('hidden');
+
+                winners.forEach((winner, index) => {
+                    setTimeout(() => {
+                        const card = document.createElement('div');
+                        card.className = 'winner-card';
+                        card.textContent = `🏆 ${winner}`;
+                        this.winnerContainer.appendChild(card);
+                    }, index * 300);
+                });
+
+                this.createConfetti();
+                this.updateStats();
+                this.displayNames();
+                this.isRolling = false;
+                this.startBtn.disabled = this.remainingNames.length === 0;
+            }
+
+            createConfetti() {
+                const colors = ['#ff00cc', '#3333ff', '#00ffcc', '#ffd700', '#ff6b6b', '#4ecdc4'];
+                for (let i = 0; i < 100; i++) {
+                    setTimeout(() => {
+                        const confetti = document.createElement('div');
+                        confetti.className = 'confetti';
+                        confetti.style.left = Math.random() * window.innerWidth + 'px';
+                        confetti.style.top = '-10px';
+                        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                        document.body.appendChild(confetti);
+
+                        const duration = Math.random() * 2 + 2;
+                        const xOffset = (Math.random() - 0.5) * 200;
+                        
+                        confetti.animate([
+                            { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                            { transform: `translateY(${window.innerHeight + 50}px) translateX(${xOffset}px) rotate(720deg)`, opacity: 0 }
+                        ], {
+                            duration: duration * 1000,
+                            easing: 'ease-in'
+                        });
+
+                        setTimeout(() => confetti.remove(), duration * 1000);
+                    }, i * 20);
+                }
+            }
+
+            reset() {
+                this.remainingNames = [...this.allNames];
+                this.updateStats();
+                this.startBtn.disabled = false;
+                this.rollingSection.classList.add('hidden');
+                this.winnerSection.classList.add('hidden');
+                this.placeholderSection.classList.remove('hidden');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            new LotteryApp();
+        });
+    </script>
+</body>
+</html>
